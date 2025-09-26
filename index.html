@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Shaxsiy sahifa – bio va havolalar" />
+    <title>Mening Shaxsiy Saytim</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Ctext y='0.9em' font-size='180'%3E👋%3C/text%3E%3C/svg%3E">
+    <style>
+      :root{
+        --bg:#0b0c0f;--text:#e6eaf2;--muted:#9aa3b2;--primary:#4f8cff;--border:#1a2030;
+        --bg-img: url('assets/images/bg.jpg');
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+        color:var(--text);background:var(--bg);
+        display:grid;place-items:center;min-height:100vh;position:relative;overflow-x:hidden
+      }
+      body::before{
+        content:"";position:fixed;inset:0;z-index:-1;
+        background-image: var(--bg-img), linear-gradient(180deg, #0b0c0f 0%, #12141a 100%);
+        background-position: var(--bg-pos, 50% 50%), center;
+        background-size: cover, cover;
+        background-repeat: no-repeat, no-repeat;
+        background-attachment: fixed, fixed;
+        filter: brightness(0.5) saturate(1.05) blur(3px);
+      }
+      /* Crossfade layer */
+      body::after{
+        content:"";position:fixed;inset:0;z-index:-1;
+        background-position: var(--next-pos, 50% 50%); background-size: cover; background-repeat: no-repeat; background-attachment: fixed;
+        filter: brightness(0.5) saturate(1.05) blur(3px);
+        opacity:0; transition: opacity 350ms ease;
+        pointer-events:none;
+      }
+      /* Run pan animation only when bg-animate class is present (lets us sync both layers) */
+      body.bg-animate::before,
+      body.bg-animate::after { animation: bg-pan 40s ease-in-out infinite alternate; }
+      @keyframes bg-pan {
+        0%   { background-position: 50% 50%, center; }
+        100% { background-position: 54% 52%, center; }
+      }
+      /* Pause any animation during crossfade to avoid mismatch */
+      body[data-fading]::before,
+      body[data-fading]::after { animation-play-state: paused; }
+      @media (prefers-reduced-motion: reduce) {
+        body::before, body::after { animation: none !important; filter: brightness(0.5) saturate(1.05) blur(2px); }
+        .bg-toggle { transition: none !important; }
+      }
+      .wrap{ width:min(100%, 560px); padding:24px; text-align:center }
+      .avatar-wrap{
+        width:220px; height:220px; margin:0 auto 14px; border-radius:50%; padding:10px;
+        background:
+          radial-gradient(closest-side, rgba(255,255,255,.18), rgba(255,255,255,.10) 58%, transparent 60%),
+          conic-gradient(from 0deg, #4f8cff, #9aa3b2, #4f8cff);
+        box-shadow: 0 12px 34px rgba(0,0,0,.40);
+        outline: 1px solid rgba(255,255,255,.06);
+      }
+      .avatar{
+        width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;
+        box-shadow:
+          0 0 0 2px rgba(255,255,255,.14), /* subtle inner light ring */
+          inset 0 0 0 2px rgba(0,0,0,.25);  /* inner dark edge */
+      }
+      .links{ display:grid; grid-template-columns: repeat(3, 56px); gap:10px; margin-top:18px; justify-content:center }
+      .link{ display:grid; place-items:center; width:56px; height:56px; text-align:center; border-radius:14px; text-decoration:none; color:var(--text); background:rgba(255,255,255,.10); box-shadow: 0 6px 18px rgba(0,0,0,.22) inset, 0 6px 14px rgba(0,0,0,.18) }
+      .link:hover{ transform:translateY(-1px); box-shadow:0 8px 18px rgba(0,0,0,.28) }
+      .icon{ display:grid; place-items:center }
+      .icon img{ width:28px; height:28px; display:block }
+      .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+      .muted{ color:var(--muted); font-size:14px; margin-top:10px }
+      .name{ margin:8px 0 2px; font-weight:700; font-size:32px; letter-spacing:-0.01em }
+      .toolbar{ position:fixed; top:calc(12px + env(safe-area-inset-top)); right:12px; z-index:10; display:flex; flex-direction:column; gap:8px }
+      .tool-btn{
+        width:44px; height:44px; border:none; border-radius:12px;
+        background:rgba(255,255,255,.12); color:var(--text);
+        display:grid; place-items:center; cursor:pointer;
+        box-shadow:0 8px 18px rgba(0,0,0,.28);
+        transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+      }
+      .tool-btn:hover{ background:rgba(255,255,255,.18); transform:translateY(-1px) }
+      .tool-btn[aria-pressed="true"]{ background:rgba(79,140,255,.32); box-shadow:0 10px 22px rgba(0,0,0,.32) }
+      .tool-btn img{ width:26px; height:26px; object-fit:contain; display:block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.28)); }
+      .tool-group{ position:relative }
+      .tool-menu{
+        position:absolute; top:0; right:calc(100% + 10px);
+        display:flex; flex-direction:column; gap:8px;
+        padding:10px; border-radius:14px;
+        background:rgba(8,10,15,.75);
+        backdrop-filter: blur(8px);
+        border:1px solid rgba(255,255,255,.12);
+        box-shadow:0 14px 26px rgba(0,0,0,.32);
+        opacity:0; transform:scale(0.94);
+        pointer-events:none;
+        transition: opacity 180ms ease, transform 180ms ease;
+      }
+      .toolbar[data-menu-open="true"] .tool-menu{
+        opacity:1; transform:scale(1);
+        pointer-events:auto;
+      }
+      @media (max-width: 480px){
+        .toolbar{
+          top:auto;
+          bottom:calc(16px + env(safe-area-inset-bottom));
+          right:16px;
+          flex-direction:row;
+          gap:12px;
+          align-items:flex-end;
+        }
+        .tool-btn{
+          width:46px;
+          height:46px;
+          border-radius:14px;
+        }
+        .tool-menu{
+          top:auto;
+          bottom:calc(100% + 12px);
+          right:0;
+          left:auto;
+          flex-direction:row;
+          gap:10px;
+          padding:10px 12px;
+          transform-origin: bottom right;
+        }
+        .toolbar[data-menu-open="true"] .tool-menu{ transform:scale(1); }
+      }
+
+      /* Mobile responsiveness */
+      @media (max-width: 480px) {
+        .wrap{ padding: 18px }
+        .avatar-wrap{ width: 190px; height: 190px; padding: 7px }
+        .name{ font-size: 28px }
+        .links{ grid-template-columns: repeat(3, 52px); gap: 8px }
+        .link{ width: 52px; height: 52px; border-radius: 12px }
+        .icon img{ width: 24px; height: 24px }
+      }
+      @media (max-width: 360px) {
+        .wrap{ padding: 16px }
+        .avatar-wrap{ width: 172px; height: 172px; padding: 6px }
+        .name{ font-size: 26px }
+        .links{ grid-template-columns: repeat(3, 48px); gap: 6px }
+        .link{ width: 48px; height: 48px }
+        .icon img{ width: 22px; height: 22px }
+      }
+
+      /* Little cat (pet) */
+      .pet{
+        position: fixed; left: 0; top: 0; width: 36px; height: 36px;
+        display:grid; place-items:center; line-height: 1;
+        transform: translate(-100px,-100px);
+        transition: filter 150ms ease;
+        z-index: 5; pointer-events: none; user-select: none;
+        filter: drop-shadow(0 4px 10px rgba(0,0,0,.35));
+      }
+      .pet img { width: 100%; height: 100%; object-fit: contain; display:block }
+      @media (max-width: 480px){ .pet{ width: 32px; height: 32px } }
+      .pet.pet-mouse{
+        width: 30px; height: 30px; z-index: 4;
+        filter: drop-shadow(0 3px 8px rgba(0,0,0,.32));
+      }
+      @media (max-width: 480px){ .pet.pet-mouse{ width: 26px; height: 26px } }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar" role="group" aria-label="Sayt boshqaruvi">
+      <button id="bgToggle" class="tool-btn" type="button" aria-label="Orqa fon rasmini almashtirish">🖼️</button>
+      <div class="tool-group">
+        <button id="gameToggle" class="tool-btn" type="button" aria-expanded="false" aria-controls="petMenu" aria-label="O‘yin sozlamalari">🎮</button>
+        <div id="petMenu" class="tool-menu" role="group" aria-label="O‘yin elementlari">
+          <button id="catToggle" class="tool-btn" type="button" aria-pressed="false" aria-label="Mushukni yoqish/o‘chirish"><img src="assets/images/cat.png" alt="" loading="lazy" decoding="async" /></button>
+          <button id="mouseToggle" class="tool-btn" type="button" aria-pressed="false" aria-label="Sichqonchani yoqish/o‘chirish"><img src="assets/images/mouse.png" alt="" loading="lazy" decoding="async" /></button>
+        </div>
+      </div>
+    </div>
+    <div id="pet" class="pet" aria-hidden="true"><img src="assets/images/cat.png" alt="" loading="lazy" decoding="async" /></div>
+    <div id="mouse" class="pet pet-mouse" aria-hidden="true"><img src="assets/images/mouse.png" alt="" loading="lazy" decoding="async" /></div>
+    <main class="wrap">
+      <div class="avatar-wrap">
+        <img class="avatar" src="assets/images/profile.jpg" alt="Profil rasmi" loading="lazy" decoding="async" />
+      </div>
+      <h1 class="name">Akbarxo'jayev Axtamxo'ja</h1>
+      <p class="muted">Quyidagi 4 ta havoladan foydalaning</p>
+      <div class="links">
+        <a class="link" href="https://t.me/username" target="_blank" rel="noopener" aria-label="Telegram">
+          <span class="icon" aria-hidden="true">
+            <img src="https://cdn.simpleicons.org/telegram/FFFFFF" alt="" loading="lazy" decoding="async" />
+          </span>
+          <span class="sr-only">Telegram</span>
+        </a>
+        <a class="link" href="https://instagram.com/username" target="_blank" rel="noopener" aria-label="Instagram">
+          <span class="icon" aria-hidden="true">
+            <img src="https://cdn.simpleicons.org/instagram/FFFFFF" alt="" loading="lazy" decoding="async" />
+          </span>
+          <span class="sr-only">Instagram</span>
+        </a>
+        <a class="link" href="https://youtube.com/@username" target="_blank" rel="noopener" aria-label="YouTube">
+          <span class="icon" aria-hidden="true">
+            <img src="https://cdn.simpleicons.org/youtube/FFFFFF" alt="" loading="lazy" decoding="async" />
+          </span>
+          <span class="sr-only">YouTube</span>
+        </a>
+      </div>
+    </main>
+    <script>
+      (function(){
+        const STORAGE_KEY = 'site:bg-index';
+        function loadBgIndex(){
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const parsed = raw != null ? Number.parseInt(raw, 10) : 0;
+            return Number.isFinite(parsed) ? parsed : 0;
+          } catch (_) {
+            return 0;
+          }
+        }
+        function saveBgIndex(idx){
+          try {
+            localStorage.setItem(STORAGE_KEY, String(idx));
+          } catch (_) {}
+        }
+
+        const bgs = [
+          "assets/images/bg.jpg",
+          "assets/images/bg2.jpg",
+          "assets/images/bg3.jpg"
+        ];
+        const positions = [
+          "50% 50%",
+          "50% 50%",
+          "50% 50%"
+        ];
+        let i = loadBgIndex() % bgs.length;
+        if (i < 0) i = 0;
+        const root = document.documentElement;
+        const btn = document.getElementById('bgToggle');
+        const bodyEl = document.body;
+
+        function preload(src){
+          return new Promise(res=>{ const img=new Image(); img.onload=()=>res(); img.onerror=()=>res(); img.src=src; });
+        }
+
+        async function crossfadeTo(idx){
+          const next = bgs[idx];
+          await preload(next);
+          // put next image on ::after and fade it in
+          bodyEl.style.setProperty('--next-bg', `url('${next}')`);
+          bodyEl.style.setProperty('--next-pos', positions[idx]);
+          bodyEl.style.setProperty('--after-active', '1');
+          // apply styles via inline CSS variables consumed by CSS below
+          bodyEl.setAttribute('data-fading', '1');
+          // after transition, swap base and hide overlay
+          setTimeout(()=>{
+            root.style.setProperty('--bg-img', `url('${next}')`);
+            root.style.setProperty('--bg-pos', positions[idx]);
+            bodyEl.removeAttribute('data-fading');
+            bodyEl.style.removeProperty('--after-active');
+            bodyEl.style.removeProperty('--next-bg');
+            bodyEl.style.removeProperty('--next-pos');
+          }, 380);
+        }
+
+        // Initialize
+        root.style.setProperty('--bg-img', `url('${bgs[i]}')`);
+        root.style.setProperty('--bg-pos', positions[i]);
+
+        btn.addEventListener('click', () => {
+          i = (i + 1) % bgs.length;
+          crossfadeTo(i);
+          saveBgIndex(i);
+        });
+
+        // Map CSS variables for ::after via attribute selector
+        const style = document.createElement('style');
+        style.textContent = `
+          body[data-fading]::after{ opacity: 1; }
+          body::after{ background-image: var(--next-bg, none); }
+        `;
+        document.head.appendChild(style);
+
+        // Little Cat (pet) follows pointer/touch
+        const pet = document.getElementById('pet');
+        const mouse = document.getElementById('mouse');
+        const catToggle = document.getElementById('catToggle');
+        const mouseToggle = document.getElementById('mouseToggle');
+        const gameToggle = document.getElementById('gameToggle');
+        const toolbar = document.querySelector('.toolbar');
+        const petSize = () => Math.min(36, Math.max(28, Math.round(window.innerWidth/20)));
+        const mouseSize = () => mouse ? (mouse.offsetWidth || 30) : 30;
+        let targetX = window.innerWidth/2, targetY = window.innerHeight/2;
+        let currentX = -100, currentY = -100;
+        let maxX = window.innerWidth, maxY = window.innerHeight;
+        let pointerX = window.innerWidth/2, pointerY = window.innerHeight/2;
+        let mouseCurrentX = -120, mouseCurrentY = -120;
+        let mouseTargetX = mouseCurrentX, mouseTargetY = mouseCurrentY;
+        let mouseDirX = 1, mouseDirY = 0;
+        let mouseIsFleeing = false;
+        let catEnabled = false;
+        let mouseEnabled = false;
+        const fleeRadius = 120;
+        const fleeRelax = 60;
+        const fleeDistance = 170;
+        const mouseMargin = 36;
+
+        function syncCatVisibility(){
+          if (!pet) return;
+          pet.style.display = catEnabled ? 'grid' : 'none';
+        }
+        function syncMouseVisibility(){
+          if (!mouse) return;
+          mouse.style.display = mouseEnabled ? 'grid' : 'none';
+        }
+
+        function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+        function updateBounds(){
+          maxX = window.innerWidth;
+          maxY = window.innerHeight;
+          pointerX = clamp(pointerX, 0, maxX);
+          pointerY = clamp(pointerY, 0, maxY);
+          setTarget(pointerX, pointerY);
+          ensureMouseInBounds();
+        }
+        function movePetInstant(x,y){ currentX = x; currentY = y; pet.style.transform = `translate(${x}px,${y}px)`; }
+        function clampMouseCenter(cx, cy){
+          const half = mouseSize()/2;
+          const minCenterX = mouseMargin + half;
+          const maxCenterX = Math.max(minCenterX, maxX - mouseMargin - half);
+          const minCenterY = mouseMargin + half;
+          const maxCenterY = Math.max(minCenterY, maxY - mouseMargin - half);
+          return {
+            x: clamp(cx, minCenterX, maxCenterX),
+            y: clamp(cy, minCenterY, maxCenterY)
+          };
+        }
+
+        function moveMouseInstant(x,y){
+          const half = mouseSize()/2;
+          const { x: cx, y: cy } = clampMouseCenter(x + half, y + half);
+          mouseCurrentX = cx - half;
+          mouseCurrentY = cy - half;
+          mouseTargetX = mouseCurrentX;
+          mouseTargetY = mouseCurrentY;
+          if (mouse) mouse.style.transform = `translate(${mouseCurrentX}px, ${mouseCurrentY}px)`;
+        }
+
+        function setTarget(x, y){
+          const half = petSize()/2;
+          pointerX = clamp(x, 0, maxX);
+          pointerY = clamp(y, 0, maxY);
+          const maxCatX = Math.max(0, maxX - half * 2);
+          const maxCatY = Math.max(0, maxY - half * 2);
+          targetX = clamp(pointerX - half, 0, maxCatX);
+          targetY = clamp(pointerY - half, 0, maxCatY);
+        }
+
+        function ensureMouseInBounds(){
+          if (!mouse) return;
+          const half = mouseSize()/2;
+          const currentCenter = clampMouseCenter(mouseCurrentX + half, mouseCurrentY + half);
+          const targetCenter = clampMouseCenter(mouseTargetX + half, mouseTargetY + half);
+          mouseCurrentX = currentCenter.x - half;
+          mouseCurrentY = currentCenter.y - half;
+          mouseTargetX = targetCenter.x - half;
+          mouseTargetY = targetCenter.y - half;
+        }
+
+        function setMouseTargetTopLeft(x, y){
+          const half = mouseSize()/2;
+          setMouseTargetFromCenter(x + half, y + half);
+        }
+
+        function setMouseTargetFromCenter(cx, cy){
+          const half = mouseSize()/2;
+          const { x, y } = clampMouseCenter(cx, cy);
+          mouseTargetX = x - half;
+          mouseTargetY = y - half;
+        }
+
+        function getMouseCenter(){
+          const half = mouseSize()/2;
+          return clampMouseCenter(mouseCurrentX + half, mouseCurrentY + half);
+        }
+
+        function updateMouseEscape(){
+          if (!mouse || !mouseEnabled) return;
+          if (!catEnabled){
+            if (mouseIsFleeing){
+              const { x: mcx, y: mcy } = getMouseCenter();
+              setMouseTargetFromCenter(mcx, mcy);
+              mouseIsFleeing = false;
+            }
+            return;
+          }
+          const halfCat = petSize()/2;
+          const catCenterX = clamp(currentX + halfCat, halfCat, Math.max(halfCat, maxX - halfCat));
+          const catCenterY = clamp(currentY + halfCat, halfCat, Math.max(halfCat, maxY - halfCat));
+          const { x: mouseCenterX, y: mouseCenterY } = getMouseCenter();
+          let dx = mouseCenterX - catCenterX;
+          let dy = mouseCenterY - catCenterY;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < fleeRadius){
+            if (dist < 2){
+              const angle = (Date.now() * 0.0015) % (Math.PI * 2);
+              dx = Math.cos(angle);
+              dy = Math.sin(angle);
+            }
+            const len = Math.hypot(dx, dy) || 1;
+            mouseDirX = dx / len;
+            mouseDirY = dy / len;
+            const desiredCenterX = mouseCenterX + mouseDirX * fleeDistance;
+            const desiredCenterY = mouseCenterY + mouseDirY * fleeDistance;
+            setMouseTargetFromCenter(desiredCenterX, desiredCenterY);
+            mouseIsFleeing = true;
+          } else if (mouseIsFleeing && dist > fleeRadius + fleeRelax){
+            setMouseTargetFromCenter(mouseCenterX, mouseCenterY);
+            mouseIsFleeing = false;
+          }
+        }
+
+        function onPointerMove(e){
+          if (e.touches && e.touches[0]) {
+            setTarget(e.touches[0].clientX, e.touches[0].clientY);
+          } else {
+            setTarget(e.clientX, e.clientY);
+          }
+        }
+        function onPointerClick(e){
+          if (e.touches && e.touches[0]) {
+            setTarget(e.touches[0].clientX, e.touches[0].clientY);
+          } else {
+            setTarget(e.clientX, e.clientY);
+          }
+        }
+
+        window.addEventListener('mousemove', onPointerMove, { passive: true });
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('mousedown', onPointerClick, { passive: true });
+        window.addEventListener('touchstart', onPointerClick, { passive: true });
+        window.addEventListener('resize', updateBounds);
+        updateBounds();
+
+        function placeMouseInitially(){
+          if (!mouse) return;
+          const half = mouseSize()/2;
+          const { x: startCenterX, y: startCenterY } = clampMouseCenter(
+            mouseMargin + half + Math.random() * Math.max(0, maxX - 2 * (mouseMargin + half)),
+            mouseMargin + half + Math.random() * Math.max(0, maxY - 2 * (mouseMargin + half))
+          );
+          moveMouseInstant(startCenterX - half, startCenterY - half);
+        }
+
+        // Smooth follow loop (lerp)
+        function tick(){
+          // spring-like easing
+          if (catEnabled){
+            currentX += (targetX - currentX) * 0.12;
+            currentY += (targetY - currentY) * 0.12;
+            if (pet) pet.style.transform = `translate(${currentX}px, ${currentY}px)`;
+          }
+          if (mouseEnabled){
+            updateMouseEscape();
+            mouseCurrentX += (mouseTargetX - mouseCurrentX) * 0.10;
+            mouseCurrentY += (mouseTargetY - mouseCurrentY) * 0.10;
+            if (mouse) mouse.style.transform = `translate(${mouseCurrentX}px, ${mouseCurrentY}px)`;
+          }
+          requestAnimationFrame(tick);
+        }
+        // Start roughly at center
+        movePetInstant(targetX, targetY);
+        placeMouseInitially();
+        ensureMouseInBounds();
+        updateMouseEscape();
+        if (mouse) mouse.style.transform = `translate(${mouseCurrentX}px, ${mouseCurrentY}px)`;
+        requestAnimationFrame(tick);
+
+        function toggleCat(){
+          catEnabled = !catEnabled;
+          if (catToggle) catToggle.setAttribute('aria-pressed', String(catEnabled));
+          syncCatVisibility();
+          if (catEnabled){
+            movePetInstant(currentX, currentY);
+          } else if (pet){
+            pet.style.transform = `translate(${currentX}px, ${currentY}px)`;
+          }
+        }
+
+        function toggleMouse(){
+          mouseEnabled = !mouseEnabled;
+          if (mouseToggle) mouseToggle.setAttribute('aria-pressed', String(mouseEnabled));
+          syncMouseVisibility();
+          if (!mouseEnabled){
+            mouseIsFleeing = false;
+          } else {
+            ensureMouseInBounds();
+            updateMouseEscape();
+            if (mouse) mouse.style.transform = `translate(${mouseCurrentX}px, ${mouseCurrentY}px)`;
+          }
+        }
+
+        if (catToggle) catToggle.addEventListener('click', toggleCat);
+        if (mouseToggle) mouseToggle.addEventListener('click', toggleMouse);
+
+        let menuOpen = false;
+        function setMenuOpen(val){
+          menuOpen = Boolean(val);
+          if (toolbar){
+            toolbar.setAttribute('data-menu-open', menuOpen ? 'true' : 'false');
+          }
+          if (gameToggle){
+            gameToggle.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+          }
+        }
+        if (gameToggle){
+          gameToggle.addEventListener('click', ()=> setMenuOpen(!menuOpen));
+        }
+
+        document.addEventListener('click', (evt)=>{
+          if (!menuOpen) return;
+          const target = evt.target;
+          if (!toolbar) return;
+          if (toolbar.contains(target)) return;
+          setMenuOpen(false);
+        });
+
+        syncCatVisibility();
+        syncMouseVisibility();
+      })();
+    </script>
+  </body>
+</html>
